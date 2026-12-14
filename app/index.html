@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feuille de route EBIOS RM</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --panel2: #273549; --border: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --accent2: #818cf8;
+    --good: #4ade80; --warn: #facc15; --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .layout { display: flex; min-height: calc(100vh - 57px); }
+  aside { width: 260px; background: var(--panel); border-right: 1px solid var(--border); padding: 14px; flex-shrink: 0; }
+  aside h2 { font-size: 13px; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .study-item { padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; background: var(--panel2); }
+  .study-item.active { border-color: var(--accent); }
+  .study-item .name { font-weight: 600; font-size: 14px; }
+  .study-item .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .progress { height: 6px; background: var(--border); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .progress > div { height: 100%; background: var(--accent); }
+  main { flex: 1; padding: 20px; overflow-x: auto; }
+  button { background: var(--accent); color: #082f49; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+  button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  button.danger { background: transparent; color: var(--bad); border: 1px solid var(--bad); padding: 4px 8px; font-size: 12px; }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  input, select, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 13px; width: 100%; }
+  textarea { min-height: 60px; resize: vertical; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .field { margin-bottom: 12px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 18px; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--panel2); font-size: 12px; text-transform: uppercase; color: var(--muted); }
+  td input, td select, td textarea { border: none; background: transparent; padding: 2px; }
+  td input:focus, td select:focus, td textarea:focus { outline: 1px solid var(--accent); }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .card .desc { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tab { padding: 8px 14px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); cursor: pointer; font-size: 13px; color: var(--muted); }
+  .tab.active { background: var(--accent); color: #082f49; font-weight: 700; border-color: var(--accent); }
+  .tab .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--border); margin-right: 6px; }
+  .tab.done .dot { background: var(--good); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .banner { background: var(--panel2); border: 1px solid var(--accent2); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; color: var(--text); }
+  .matrix td { text-align: center; height: 44px; cursor: default; }
+  .risk-low { background: rgba(74, 222, 128, 0.15); }
+  .risk-med { background: rgba(250, 204, 21, 0.15); }
+  .risk-high { background: rgba(248, 113, 113, 0.25); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+  .pill.low { background: rgba(74,222,128,.2); color: var(--good); }
+  .pill.med { background: rgba(250,204,21,.2); color: var(--warn); }
+  .pill.high { background: rgba(248,113,113,.2); color: var(--bad); }
+  .empty { color: var(--muted); text-align: center; padding: 40px; font-size: 14px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--good); color: #052e16; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .3s; }
+  h2.view-title { margin-top: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ Feuille de route EBIOS RM</h1>
+  <span class="sub">Méthode ANSSI — 5 ateliers, 100 % local (données stockées dans votre navigateur)</span>
+</header>
+<div class="layout">
+  <aside>
+    <h2>Études</h2>
+    <div id="study-list"></div>
+    <button onclick="newStudy()" style="width:100%; margin-top:8px;">+ Nouvelle étude</button>
+    <hr style="border-color: var(--border); margin: 16px 0;">
+    <button class="secondary" style="width:100%" onclick="exportJSON()">⬇ Exporter toutes les études (JSON)</button>
+    <button class="secondary" style="width:100%; margin-top:6px;" onclick="importJSON()">⬆ Importer un JSON</button>
+    <input type="file" id="import-file" accept="application/json" style="display:none" onchange="onImportFile(event)">
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const LS_KEY = "ebiosrm.studies.v1";
+const ATELIERS = [
+  { n: 1, label: "Atelier 1 — Cadrage et socle de sécurité" },
+  { n: 2, label: "Atelier 2 — Sources de risque" },
+  { n: 3, label: "Atelier 3 — Scénarios stratégiques" },
+  { n: 4, label: "Atelier 4 — Scénarios opérationnels" },
+  { n: 5, label: "Atelier 5 — Traitement du risque" }
+];
+
+let state = load();
+let currentStudyId = null;
+let currentTab = 0;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { studies: [] };
+}
+function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function uid(p) { return p + "-" + Math.random().toString(36).slice(2, 8); }
+function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 2200); }
+
+function emptyStudy() {
+  return {
+    id: uid("etude"), name: "", perimetre: "", contexte: "", createdAt: new Date().toISOString(),
+    a1: { valeursMetier: [], biensSupports: [], evenementsRedoutes: [], socle: [] },
+    a2: { sources: [], tendances: [] },
+    a3: { scenarios: [] },
+    a4: { operationnels: [] },
+    a5: { strategies: {}, planAction: [], residuels: [], synthese: { perimetre: "", nbVM: "", nbRisques: "", strategiesRetenues: "", planActionResume: "", residuelsAcceptes: "", prochaineRevue: "", validation: "" } }
+  };
+}
+function study() { return state.studies.find(s => s.id === currentStudyId) || null; }
+
+function newStudy() {
+  const s = emptyStudy();
+  s.name = "Étude " + (state.studies.length + 1);
+  state.studies.push(s); save();
+  currentStudyId = s.id; currentTab = 0; render();
+  toast("Étude créée");
+}
+function deleteStudy(id) {
+  if (!confirm("Supprimer cette étude et toutes ses données ?")) return;
+  state.studies = state.studies.filter(s => s.id !== id);
+  if (currentStudyId === id) currentStudyId = null;
+  save(); render(); toast("Étude supprimée");
+}
+
+function atelierDone(s, n) {
+  switch (n) {
+    case 1: return s.name && s.perimetre && (s.a1.valeursMetier.length > 0 || s.a1.evenementsRedoutes.length > 0);
+    case 2: return s.a2.sources.length > 0;
+    case 3: return s.a3.scenarios.length > 0;
+    case 4: return s.a4.operationnels.length > 0;
+    case 5: return s.a5.planAction.length > 0 || Object.keys(s.a5.strategies).length > 0;
+  }
+  return false;
+}
+function progress(s) {
+  let done = 0; for (let n = 1; n <= 5; n++) if (atelierDone(s, n)) done++;
+  return Math.round(done / 5 * 100);
+}
+
+function render() {
+  const list = document.getElementById("study-list");
+  if (state.studies.length === 0) {
+    list.innerHTML = '<div class="empty" style="padding:10px;">Aucune étude.<br>Créez-en une →</div>';
+  } else {
+    list.innerHTML = state.studies.map(s => `
+      <div class="study-item ${s.id === currentStudyId ? "active" : ""}" onclick="selectStudy('${s.id}')">
+        <div class="name">${esc(s.name || "Sans nom")}</div>
+        <div class="meta">${esc((s.perimetre || "").slice(0, 40))}</div>
+        <div class="progress"><div style="width:${progress(s)}%"></div></div>
+        <div class="meta">${progress(s)} % — 5 ateliers</div>
+      </div>`).join("");
+  }
+  renderMain();
+}
+function selectStudy(id) { currentStudyId = id; render(); }
+
+function renderMain() {
+  const main = document.getElementById("main");
+  const s = study();
+  if (!s) {
+    main.innerHTML = `<div class="empty">Sélectionnez une étude à gauche, ou créez-en une nouvelle.<br><br>
+      La méthode EBIOS RM se déroule en 5 ateliers : cadrage, sources de risque, scénarios stratégiques, scénarios opérationnels, traitement du risque.</div>`;
+    return;
+  }
+  const tabs = ATELIERS.map((a, i) => {
+    const done = atelierDone(s, a.n);
+    return `<div class="tab ${i === currentTab ? "active" : ""} ${done ? "done" : ""}" onclick="currentTab=${i}; render();"><span class="dot"></span>${a.label}</div>`;
+  }).join("");
+  main.innerHTML = `
+    <h2 class="view-title">${esc(s.name)}</h2>
+    <div class="banner">Progression : <strong>${progress(s)} %</strong> — ${ATELIERS.filter((a,i)=>atelierDone(s,a.n)).length}/5 ateliers complétés
+      &nbsp; <button class="secondary small" onclick="exportStudyMarkdown()">⬇ Exporter cette étude (Markdown)</button>
+      &nbsp; <button class="danger small" onclick="deleteStudy('${s.id}')">Supprimer l'étude</button>
+    </div>
+    <div class="tabs">${tabs}</div>
+    <div id="tab-content"></div>`;
+  const c = document.getElementById("tab-content");
+  if (currentTab === 0) c.innerHTML = viewA1(s);
+  else if (currentTab === 1) c.innerHTML = viewA2(s);
+  else if (currentTab === 2) c.innerHTML = viewA3(s);
+  else if (currentTab === 3) c.innerHTML = viewA4(s);
+  else if (currentTab === 4) c.innerHTML = viewA5(s);
+  bindInputs();
+}
+
+function bindInputs() {
+  document.querySelectorAll("[data-bind]").forEach(el => {
+    el.addEventListener("input", () => {
+      const [path, key] = el.dataset.bind.split("|");
+      setDeep(path, key, el.value);
+      save();
+    });
+  });
+}
+function setDeep(path, key, value) {
+  const s = study();
+  const parts = path.split(".");
+  let o = s;
+  for (const p of parts) o = o[p];
+  o[key] = value;
+}
+function getDeep(path) {
+  const s = study();
+  let o = s;
+  for (const p of path.split(".")) o = o[p];
+  return o;
+}
+
+function bindTable(containerId, path, row, cols) {
+  const tbody = document.querySelector("#" + containerId + " tbody");
+  cols.forEach((col, i) => {
+    const el = tbody.querySelector(`tr[data-row="${row.id}"] [data-col="${i}"]`);
+    if (!el) return;
+    el.addEventListener("input", () => {
+      row[col.key] = el.value; save();
+      if (col.refresh) render();
+    });
+  });
+}
+function addRow(path, factory) {
+  const arr = getDeep(path);
+  arr.push(factory());
+  save(); render();
+}
+function delRow(path, id) {
+  const arr = getDeep(path);
+  const i = arr.findIndex(r => r.id === id);
+  if (i >= 0) arr.splice(i, 1);
+  save(); render();
+}
+function optList(arr, label, value) {
+  return `<option value="">—</option>` + arr.map(x => `<option value="${esc(x[value || "id"])}" ${x._sel === String(x[value || "id"]) ? "selected" : ""}>${esc(x[label])}</option>`).join("");
+}
+function selectOpts(options, current) {
+  return options.map(o => `<option value="${esc(o)}" ${String(current) === String(o) ? "selected" : ""}>${esc(o)}</option>`).join("");
+}
+
+const GRAVITE = [1,2,3,4];
+const VRAIS = [1,2,3,4];
+const CATEGORIES_SR = ["Cybercriminels (rançongiciels)","État / espionnage","Hacktivistes","Concurrent","Employé / prestataire malveillant","Erreur humaine","Phénomène naturel / accidentel","Autre"];
+const CAPACITES = ["Faible","Moyen","Élevé","Expert"];
+const STRATEGIES = ["Réduction","Transfert (assurance/contrat)","Évitement","Acceptation"];
+const STATUTS = ["À faire","En cours","Terminé","Bloqué"];
+
+function viewA1(s) {
+  const er = s.a1.evenementsRedoutes;
+  return `
+  <div class="card">
+    <h3>1. Cadrage de l'étude</h3>
+    <div class="desc">Objectif : définir le périmètre et le contexte de l'analyse de risques.</div>
+    <div class="grid2">
+      <div class="field"><label>Nom de l'étude</label><input data-bind="|name" value="${esc(s.name)}" oninput="study().name=this.value; save(); renderSidebarOnly();"></div>
+      <div class="field"><label>Périmètre métier</label><input data-bind="|perimetre" value="${esc(s.perimetre)}"></div>
+    </div>
+    <div class="field"><label>Contexte et hypothèses</label><textarea data-bind="|contexte">${esc(s.contexte)}</textarea></div>
+  </div>
+
+  <div class="card">
+    <h3>2. Valeurs métier (biens primaires)</h3>
+    <div class="desc">Ce que l'organisme cherche à protéger (missions, données, services essentiels).</div>
+    <table id="t-vm"><thead><tr><th>ID</th><th>Valeur métier</th><th>Description</th><th>Propriétaire</th><th>Besoins C-I-D</th><th></th></tr></thead>
+    <tbody>${s.a1.valeursMetier.map(r => `<tr data-row="${r.id}">
+      <td>${esc(r.id)}</td>
+      <td><input data-col="0" value="${esc(r.nom)}"></td>
+      <td><input data-col="1" value="${esc(r.desc)}"></td>
+      <td><input data-col="2" value="${esc(r.proprio)}"></td>
+      <td><input data-col="3" value="${esc(r.cid)}" placeholder="C / I / D"></td>
+      <td><button class="danger" onclick="delRow('a1.valeursMetier','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a1.valeursMetier', () => ({ id: 'VM-' + String(study().a1.valeursMetier.length + 1).padStart(2,'0'), nom: '', desc: '', proprio: '', cid: '' }))">+ Ajouter une valeur métier</button>
+  </div>
+
+  <div class="card">
+    <h3>3. Biens supports</h3>
+    <div class="desc">Systèmes, infrastructures, personnes, locaux, prestataires qui réalisent les valeurs métier.</div>
+    <table id="t-bs"><thead><tr><th>ID</th><th>Bien support</th><th>Type</th><th>Supporte (VM)</th><th>Responsable</th><th></th></tr></thead>
+    <tbody>${s.a1.biensSupports.map(r => `<tr data-row="${r.id}">
+      <td>${esc(r.id)}</td>
+      <td><input data-col="0" value="${esc(r.nom)}"></td>
+      <td><input data-col="1" value="${esc(r.type)}" placeholder="applicatif, infra, humain, local..."></td>
+      <td><select data-col="2">${optList(s.a1.valeursMetier.map(v => ({...v, _sel: r.supporte})), 'nom')}</select></td>
+      <td><input data-col="3" value="${esc(r.resp)}"></td>
+      <td><button class="danger" onclick="delRow('a1.biensSupports','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a1.biensSupports', () => ({ id: 'BS-' + String(study().a1.biensSupports.length + 1).padStart(2,'0'), nom: '', type: '', supporte: '', resp: '' }))">+ Ajouter un bien support</button>
+  </div>
+
+  <div class="card">
+    <h3>4. Événements redoutés et gravité</h3>
+    <div class="desc">Atteintes possibles (Confidentialité / Intégrité / Disponibilité) portées aux valeurs métier, cotées en gravité (1-4).</div>
+    <table id="t-er"><thead><tr><th>ID</th><th>Événement redouté</th><th>VM visée</th><th>Atteinte</th><th>Impact</th><th>Gravité</th><th></th></tr></thead>
+    <tbody>${er.map(r => `<tr data-row="${r.id}">
+      <td>${esc(r.id)}</td>
+      <td><input data-col="0" value="${esc(r.nom)}"></td>
+      <td><select data-col="1">${optList(s.a1.valeursMetier.map(v => ({...v, _sel: r.vm})), 'nom')}</select></td>
+      <td><select data-col="2">${selectOpts(['C','I','D','C+I','C+D','I+D','C+I+D'], r.atteinte)}</select></td>
+      <td><input data-col="3" value="${esc(r.impact)}"></td>
+      <td><select data-col="4">${selectOpts(GRAVITE, r.gravite)}</select></td>
+      <td><button class="danger" onclick="delRow('a1.evenementsRedoutes','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a1.evenementsRedoutes', () => ({ id: 'ER-' + String(study().a1.evenementsRedoutes.length + 1).padStart(2,'0'), nom: '', vm: '', atteinte: 'C', impact: '', gravite: 3 }))">+ Ajouter un événement redouté</button>
+  </div>
+
+  <div class="card">
+    <h3>5. Socle de sécurité existant</h3>
+    <div class="desc">Mesures de sécurité déjà en place et leur maturité.</div>
+    <table id="t-socle"><thead><tr><th>ID</th><th>Mesure</th><th>Domaine</th><th>Biens couverts</th><th>Maturité</th><th></th></tr></thead>
+    <tbody>${s.a1.socle.map(r => `<tr data-row="${r.id}">
+      <td>${esc(r.id)}</td>
+      <td><input data-col="0" value="${esc(r.nom)}"></td>
+      <td><input data-col="1" value="${esc(r.domaine)}"></td>
+      <td><input data-col="2" value="${esc(r.couverts)}"></td>
+      <td><select data-col="3">${selectOpts(['Faible','Moyen','Fort'], r.maturite)}</select></td>
+      <td><button class="danger" onclick="delRow('a1.socle','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a1.socle', () => ({ id: 'MS-' + String(study().a1.socle.length + 1).padStart(2,'0'), nom: '', domaine: '', couverts: '', maturite: 'Moyen' }))">+ Ajouter une mesure</button>
+  </div>`;
+}
+
+function viewA2(s) {
+  return `
+  <div class="card">
+    <h3>Sources de risque</h3>
+    <div class="desc">Qui ou quoi peut nuire au périmètre ? Caractérisez chaque source : cible, motivation, capacité.</div>
+    <table id="t-sr"><thead><tr><th>ID</th><th>Source de risque</th><th>Catégorie</th><th>Cible (VM/BS)</th><th>Motivation</th><th>Capacité</th><th></th></tr></thead>
+    <tbody>${s.a2.sources.map(r => `<tr data-row="${r.id}">
+      <td>${esc(r.id)}</td>
+      <td><input data-col="0" value="${esc(r.nom)}"></td>
+      <td><select data-col="1">${selectOpts(CATEGORIES_SR, r.categorie)}</select></td>
+      <td><input data-col="2" value="${esc(r.cible)}"></td>
+      <td><input data-col="3" value="${esc(r.motivation)}"></td>
+      <td><select data-col="4">${selectOpts(CAPACITES, r.capacite)}</select></td>
+      <td><button class="danger" onclick="delRow('a2.sources','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a2.sources', () => ({ id: 'SR-' + String(study().a2.sources.length + 1).padStart(2,'0'), nom: '', categorie: CATEGORIES_SR[0], cible: '', motivation: '', capacite: 'Moyen' }))">+ Ajouter une source de risque</button>
+  </div>
+  <div class="card">
+    <h3>Tendances de la menace</h3>
+    <div class="desc">Phénomènes qui font évoluer la menace (rançongiciels, supply chain, cloud, IA offensive...).</div>
+    <table id="t-tend"><thead><tr><th>Tendance</th><th>Pertinence pour le périmètre</th><th>Source</th><th></th></tr></thead>
+    <tbody>${s.a2.tendances.map(r => `<tr data-row="${r.id}">
+      <td><input data-col="0" value="${esc(r.nom)}"></td>
+      <td><input data-col="1" value="${esc(r.pertinence)}"></td>
+      <td><input data-col="2" value="${esc(r.source)}"></td>
+      <td><button class="danger" onclick="delRow('a2.tendances','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a2.tendances', () => ({ id: uid('t'), nom: '', pertinence: '', source: '' }))">+ Ajouter une tendance</button>
+  </div>`;
+}
+
+function viewA3(s) {
+  const s3 = s.a3;
+  return `
+  <div class="card">
+    <h3>Scénarios stratégiques</h3>
+    <div class="desc">Pour chaque couple source × événement redouté pertinent : qui attaque quoi, pourquoi, par quel chemin de haut niveau.</div>
+    <table id="t-ss"><thead><tr><th>ID</th><th>Scénario stratégique</th><th>Source (SR)</th><th>ER visée</th><th>Chemin de haut niveau</th><th>Vraisemblance (1-4)</th><th>Parties prenantes</th><th></th></tr></thead>
+    <tbody>${s3.scenarios.map(r => `<tr data-row="${r.id}">
+      <td>${esc(r.id)}</td>
+      <td><input data-col="0" value="${esc(r.nom)}"></td>
+      <td><select data-col="1">${optList(s.a2.sources.map(x => ({...x, _sel: r.sr})), 'nom')}</select></td>
+      <td><select data-col="2">${optList(s.a1.evenementsRedoutes.map(x => ({...x, _sel: r.er})), 'nom')}</select></td>
+      <td><input data-col="3" value="${esc(r.chemin)}"></td>
+      <td><select data-col="4">${selectOpts(VRAIS, r.vraisemblance)}</select></td>
+      <td><input data-col="5" value="${esc(r.parties)}"></td>
+      <td><button class="danger" onclick="delRow('a3.scenarios','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a3.scenarios', () => ({ id: 'SS-' + String(study().a3.scenarios.length + 1).padStart(2,'0'), nom: '', sr: '', er: '', chemin: '', vraisemblance: 2, parties: '' }))">+ Ajouter un scénario stratégique</button>
+  </div>`;
+}
+
+function risques(s) {
+  return s.a4.operationnels.map((so, i) => {
+    const er = s.a1.evenementsRedoutes.find(e => e.id === so.er);
+    const g = er ? Number(er.gravite) || 0 : 0;
+    const v = Number(so.vraisemblance) || 0;
+    return { id: "R-" + String(i + 1).padStart(2, "0"), so: so.id, soNom: so.nom, er: so.er, erNom: er ? er.nom : "", gravite: g, vraisemblance: v, niveau: g * v };
+  });
+}
+function riskClass(n) { return n >= 12 ? "high" : n >= 6 ? "med" : "low"; }
+function riskLabel(n) { return n >= 12 ? "Élevé" : n >= 6 ? "Moyen" : "Faible"; }
+
+function viewA4(s) {
+  const rs = risques(s);
+  const cells = {};
+  rs.forEach(r => { const k = r.gravite + "-" + r.vraisemblance; (cells[k] = cells[k] || []).push(r.id); });
+  let matrix = "";
+  for (let g = 4; g >= 1; g--) {
+    matrix += `<tr><th>Gravité ${g}</th>`;
+    for (let v = 1; v <= 4; v++) {
+      const n = g * v;
+      matrix += `<td class="risk-${riskClass(n)}"><strong>${n}</strong><br><small>${(cells[g + "-" + v] || []).join(", ")}</small></td>`;
+    }
+    matrix += "</tr>";
+  }
+  return `
+  <div class="card">
+    <h3>Scénarios opérationnels (chemins d'attaque)</h3>
+    <div class="desc">Détaillez chaque scénario stratégique en chemin d'attaque concret (étapes techniques, biens visés, mesures contournées).</div>
+    <table id="t-so"><thead><tr><th>ID</th><th>Scénario opérationnel</th><th>SS</th><th>ER visée</th><th>Étapes du chemin d'attaque</th><th>Biens visés (BS)</th><th>Mesures contournées</th><th>Vraisemblance (1-4)</th><th></th></tr></thead>
+    <tbody>${s.a4.operationnels.map(r => `<tr data-row="${r.id}">
+      <td>${esc(r.id)}</td>
+      <td><input data-col="0" value="${esc(r.nom)}"></td>
+      <td><select data-col="1">${optList(s.a3.scenarios.map(x => ({...x, _sel: r.ss})), 'nom')}</select></td>
+      <td><select data-col="2">${optList(s.a1.evenementsRedoutes.map(x => ({...x, _sel: r.er})), 'nom')}</select></td>
+      <td><textarea data-col="3">${esc(r.etapes)}</textarea></td>
+      <td><input data-col="4" value="${esc(r.biens)}"></td>
+      <td><input data-col="5" value="${esc(r.mesures)}"></td>
+      <td><select data-col="6">${selectOpts(VRAIS, r.vraisemblance)}</select></td>
+      <td><button class="danger" onclick="delRow('a4.operationnels','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a4.operationnels', () => ({ id: 'SO-' + String(study().a4.operationnels.length + 1).padStart(2,'0'), nom: '', ss: '', er: '', etapes: '', biens: '', mesures: '', vraisemblance: 2 }))">+ Ajouter un scénario opérationnel</button>
+  </div>
+  <div class="card">
+    <h3>Risques identifiés (Gravité × Vraisemblance)</h3>
+    <div class="desc">Gravité reprise de l'événement redouté, vraisemblance du scénario opérationnel. Niveau = G × V.</div>
+    <table><thead><tr><th>ID</th><th>Risque</th><th>ER</th><th>Gravité</th><th>Vraisemblance</th><th>Niveau</th><th>Classe</th></tr></thead>
+    <tbody>${rs.length === 0 ? '<tr><td colspan="7" class="empty">Aucun scénario opérationnel défini.</td></tr>' : rs.map(r => `<tr>
+      <td>${r.id}</td><td>${esc(r.soNom)}</td><td>${esc(r.erNom)}</td><td>${r.gravite}</td><td>${r.vraisemblance}</td><td><strong>${r.niveau}</strong></td>
+      <td><span class="pill ${riskClass(r.niveau)}">${riskLabel(r.niveau)}</span></td>
+    </tr>`).join("")}</tbody></table>
+    <h3 style="margin-top:18px;">Matrice des risques</h3>
+    <table class="matrix" style="max-width:640px;"><thead><tr><th></th><th>Vrais. 1</th><th>Vrais. 2</th><th>Vrais. 3</th><th>Vrais. 4</th></tr></thead><tbody>${matrix}</tbody></table>
+  </div>`;
+}
+
+function viewA5(s) {
+  const rs = risques(s);
+  const st = s.a5.strategies;
+  return `
+  <div class="card">
+    <h3>Stratégie de traitement par risque</h3>
+    <div class="desc">Réduction, transfert (assurance/contrat), évitement ou acceptation, avec justification et décideur.</div>
+    <table><thead><tr><th>Risque</th><th>Stratégie</th><th>Justification</th><th>Décideur</th></tr></thead>
+    <tbody>${rs.length === 0 ? '<tr><td colspan="4" class="empty">Aucun risque identifié à l\'atelier 4.</td></tr>' : rs.map(r => {
+      const cur = st[r.id] || { strategie: "", justification: "", decideur: "" };
+      return `<tr data-row="${r.id}">
+      <td>${r.id} — ${esc(r.soNom)} <span class="pill ${riskClass(r.niveau)}">${r.niveau}</span></td>
+      <td><select data-strat="${r.id}" data-k="strategie">${selectOpts(STRATEGIES, cur.strategie)}</select></td>
+      <td><input data-strat="${r.id}" data-k="justification" value="${esc(cur.justification)}"></td>
+      <td><input data-strat="${r.id}" data-k="decideur" value="${esc(cur.decideur)}"></td>
+    </tr>`;
+    }).join("")}</tbody></table>
+  </div>
+  <div class="card">
+    <h3>Plan d'action</h3>
+    <div class="desc">Mesures de sécurité concrètes : responsable, échéance, coût, indicateur de suivi.</div>
+    <table id="t-pa"><thead><tr><th>ID</th><th>Mesure</th><th>Risque traité</th><th>Responsable</th><th>Échéance</th><th>Coût</th><th>Indicateur</th><th>Statut</th><th></th></tr></thead>
+    <tbody>${s.a5.planAction.map(r => `<tr data-row="${r.id}">
+      <td>${esc(r.id)}</td>
+      <td><input data-col="0" value="${esc(r.mesure)}"></td>
+      <td><select data-col="1">${["—"].concat(rs.map(x => x.id)).map(o => `<option value="${esc(o)}" ${r.risque === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></td>
+      <td><input data-col="2" value="${esc(r.responsable)}"></td>
+      <td><input data-col="3" type="date" value="${esc(r.echeance)}"></td>
+      <td><input data-col="4" value="${esc(r.cout)}"></td>
+      <td><input data-col="5" value="${esc(r.indicateur)}"></td>
+      <td><select data-col="6">${selectOpts(STATUTS, r.statut)}</select></td>
+      <td><button class="danger" onclick="delRow('a5.planAction','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a5.planAction', () => ({ id: 'PA-' + String(study().a5.planAction.length + 1).padStart(2,'0'), mesure: '', risque: '', responsable: '', echeance: '', cout: '', indicateur: '', statut: 'À faire' }))">+ Ajouter une action</button>
+  </div>
+  <div class="card">
+    <h3>Risques résiduels</h3>
+    <div class="desc">Niveau de risque restant après traitement, accepté et suivi dans le temps.</div>
+    <table id="t-res"><thead><tr><th>Risque</th><th>Gravité résiduelle</th><th>Vraisemblance résiduelle</th><th>Accepté par</th><th>Date de revue</th><th></th></tr></thead>
+    <tbody>${s.a5.residuels.map(r => `<tr data-row="${r.id}">
+      <td><select data-col="0">${optList(rs.map(x => ({ id: x.id, nom: x.id + " — " + x.soNom, _sel: r.risque })), 'nom')}</select></td>
+      <td><select data-col="1">${selectOpts(GRAVITE, r.gravite)}</select></td>
+      <td><select data-col="2">${selectOpts(VRAIS, r.vraisemblance)}</select></td>
+      <td><input data-col="3" value="${esc(r.acceptePar)}"></td>
+      <td><input data-col="4" type="date" value="${esc(r.revue)}"></td>
+      <td><button class="danger" onclick="delRow('a5.residuels','${r.id}')">✕</button></td>
+    </tr>`).join("")}</tbody></table>
+    <button class="small" onclick="addRow('a5.residuels', () => ({ id: uid('res'), risque: '', gravite: 1, vraisemblance: 1, acceptePar: '', revue: '' }))">+ Ajouter un risque résiduel</button>
+  </div>
+  <div class="card">
+    <h3>Synthèse de l'étude</h3>
+    <div class="desc">À valider par le RSSI / comité de pilotage, puis à exporter.</div>
+    <div class="grid2">
+      <div class="field"><label>Périmètre étudié</label><input data-bind="a5.synthese|perimetre" value="${esc(s.a5.synthese.perimetre)}"></div>
+      <div class="field"><label>Valeurs métier / événements redoutés</label><input data-bind="a5.synthese|nbVM" value="${esc(s.a5.synthese.nbVM)}"></div>
+      <div class="field"><label>Risques identifiés (répartition)</label><input data-bind="a5.synthese|nbRisques" value="${esc(s.a5.synthese.nbRisques)}"></div>
+      <div class="field"><label>Stratégies retenues</label><input data-bind="a5.synthese|strategiesRetenues" value="${esc(s.a5.synthese.strategiesRetenues)}"></div>
+      <div class="field"><label>Plan d'action (mesures, budget, échéances)</label><input data-bind="a5.synthese|planActionResume" value="${esc(s.a5.synthese.planActionResume)}"></div>
+      <div class="field"><label>Risques résiduels acceptés</label><input data-bind="a5.synthese|residuelsAcceptes" value="${esc(s.a5.synthese.residuelsAcceptes)}"></div>
+      <div class="field"><label>Prochaine revue périodique</label><input data-bind="a5.synthese|prochaineRevue" value="${esc(s.a5.synthese.prochaineRevue)}"></div>
+      <div class="field"><label>Validation (RSSI / comité, date)</label><input data-bind="a5.synthese|validation" value="${esc(s.a5.synthese.validation)}"></div>
+    </div>
+  </div>`;
+}
+
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.dataset && el.dataset.strat) {
+    const s = study();
+    s.a5.strategies[el.dataset.strat] = s.a5.strategies[el.dataset.strat] || {};
+    s.a5.strategies[el.dataset.strat][el.dataset.k] = el.value;
+    save();
+  }
+});
+
+const TABLE_BINDINGS = {
+  "t-vm": ["a1.valeursMetier", ["nom","desc","proprio","cid"]],
+  "t-bs": ["a1.biensSupports", ["nom","type","supporte","resp"]],
+  "t-er": ["a1.evenementsRedoutes", ["nom","vm","atteinte","impact","gravite"]],
+  "t-socle": ["a1.socle", ["nom","domaine","couverts","maturite"]],
+  "t-sr": ["a2.sources", ["nom","categorie","cible","motivation","capacite"]],
+  "t-tend": ["a2.tendances", ["nom","pertinence","source"]],
+  "t-ss": ["a3.scenarios", ["nom","sr","er","chemin","vraisemblance","parties"]],
+  "t-so": ["a4.operationnels", ["nom","ss","er","etapes","biens","mesures","vraisemblance"]],
+  "t-pa": ["a5.planAction", ["mesure","risque","responsable","echeance","cout","indicateur","statut"]],
+  "t-res": ["a5.residuels", ["risque","gravite","vraisemblance","acceptePar","revue"]]
+};
+const origBind = bindInputs;
+bindInputs = function() {
+  origBind();
+  const s = study();
+  if (!s) return;
+  for (const [tid, [path, keys]] of Object.entries(TABLE_BINDINGS)) {
+    const table = document.getElementById(tid);
+    if (!table) continue;
+    const arr = getDeep(path);
+    table.querySelectorAll("tbody tr").forEach(tr => {
+      const row = arr.find(r => r.id === tr.dataset.row);
+      if (!row) return;
+      tr.querySelectorAll("[data-col]").forEach(el => {
+        el.addEventListener("input", () => {
+          row[keys[Number(el.dataset.col)]] = el.value;
+          save();
+          if (tid === "t-er" || tid === "t-so") render();
+        });
+      });
+    });
+  }
+};
+
+function renderSidebarOnly() { render(); }
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ebios-rm-etudes.json";
+  a.click();
+  toast("Export JSON effectué");
+}
+function importJSON() { document.getElementById("import-file").click(); }
+function onImportFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!data.studies) throw new Error("format invalide");
+      state = data; save(); render(); toast("Import réussi");
+    } catch (err) { alert("Fichier JSON invalide : " + err.message); }
+  };
+  r.readAsText(f);
+}
+
+function mdTable(headers, rows) {
+  if (rows.length === 0) return "_Aucun élément._\n";
+  return "| " + headers.join(" | ") + " |\n| " + headers.map(() => "---").join(" | ") + " |\n" +
+    rows.map(r => "| " + r.map(c => String(c == null || c === "" ? " " : c).replace(/\n/g, " ").replace(/\|/g, "\\|")).join(" | ") + " |").join("\n") + "\n";
+}
+function exportStudyMarkdown() {
+  const s = study();
+  if (!s) return;
+  const rs = risques(s);
+  let md = `# Feuille de route EBIOS RM — ${s.name}\n\n`;
+  md += `**Périmètre métier** : ${s.perimetre || "—"}\n\n**Contexte** : ${s.contexte || "—"}\n\n`;
+  md += `**Progression** : ${progress(s)} %\n\n---\n\n`;
+  md += `## Atelier 1 — Cadrage et socle de sécurité\n\n`;
+  md += `### Valeurs métier\n\n` + mdTable(["ID","Valeur métier","Description","Propriétaire","C-I-D"], s.a1.valeursMetier.map(r => [r.id, r.nom, r.desc, r.proprio, r.cid]));
+  md += `\n### Biens supports\n\n` + mdTable(["ID","Bien support","Type","Supporte","Responsable"], s.a1.biensSupports.map(r => [r.id, r.nom, r.type, r.supporte, r.resp]));
+  md += `\n### Événements redoutés\n\n` + mdTable(["ID","Événement","VM visée","Atteinte","Impact","Gravité"], s.a1.evenementsRedoutes.map(r => [r.id, r.nom, r.vm, r.atteinte, r.impact, r.gravite]));
+  md += `\n### Socle de sécurité\n\n` + mdTable(["ID","Mesure","Domaine","Biens couverts","Maturité"], s.a1.socle.map(r => [r.id, r.nom, r.domaine, r.couverts, r.maturite]));
+  md += `\n---\n\n## Atelier 2 — Sources de risque\n\n` + mdTable(["ID","Source","Catégorie","Cible","Motivation","Capacité"], s.a2.sources.map(r => [r.id, r.nom, r.categorie, r.cible, r.motivation, r.capacite]));
+  md += `\n### Tendances\n\n` + mdTable(["Tendance","Pertinence","Source"], s.a2.tendances.map(r => [r.nom, r.pertinence, r.source]));
+  md += `\n---\n\n## Atelier 3 — Scénarios stratégiques\n\n` + mdTable(["ID","Scénario","Source","ER visée","Chemin","Vraisemblance","Parties prenantes"], s.a3.scenarios.map(r => [r.id, r.nom, r.sr, r.er, r.chemin, r.vraisemblance, r.parties]));
+  md += `\n---\n\n## Atelier 4 — Scénarios opérationnels\n\n` + mdTable(["ID","Scénario","SS","ER visée","Étapes","Biens visés","Mesures contournées","Vraisemblance"], s.a4.operationnels.map(r => [r.id, r.nom, r.ss, r.er, r.etapes, r.biens, r.mesures, r.vraisemblance]));
+  md += `\n### Risques (G × V)\n\n` + mdTable(["ID","Risque","ER","Gravité","Vraisemblance","Niveau","Classe"], rs.map(r => [r.id, r.soNom, r.erNom, r.gravite, r.vraisemblance, r.niveau, riskLabel(r.niveau)]));
+  md += `\n---\n\n## Atelier 5 — Traitement du risque\n\n### Stratégies\n\n` + mdTable(["Risque","Stratégie","Justification","Décideur"], rs.map(r => { const st = s.a5.strategies[r.id] || {}; return [r.id, st.strategie || "", st.justification || "", st.decideur || ""]; }));
+  md += `\n### Plan d'action\n\n` + mdTable(["ID","Mesure","Risque","Responsable","Échéance","Coût","Indicateur","Statut"], s.a5.planAction.map(r => [r.id, r.mesure, r.risque, r.responsable, r.echeance, r.cout, r.indicateur, r.statut]));
+  md += `\n### Risques résiduels\n\n` + mdTable(["Risque","Gravité rés.","Vrais. rés.","Accepté par","Revue"], s.a5.residuels.map(r => [r.risque, r.gravite, r.vraisemblance, r.acceptePar, r.revue]));
+  md += `\n### Synthèse\n\n` + Object.entries(s.a5.synthese).map(([k, v]) => `- **${k}** : ${v || "—"}`).join("\n") + "\n";
+  const blob = new Blob([md], { type: "text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (s.name || "etude").replace(/[^a-z0-9-_]+/gi, "-").toLowerCase() + "-ebios-rm.md";
+  a.click();
+  toast("Export Markdown effectué");
+}
+
+render();
+</script>
+</body>
+</html>
